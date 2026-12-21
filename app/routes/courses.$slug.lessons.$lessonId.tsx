@@ -16,8 +16,6 @@ import { isBookmarked, toggleBookmark } from "~/lib/bookmarks.server";
 import { getNote, saveNote } from "~/lib/notes.server";
 import { MAX_NOTE_LENGTH } from "~/lib/notes";
 import { db } from "~/db";
-import { quizzes } from "~/db/schema";
-import { eq } from "drizzle-orm";
 import { Button } from "~/components/ui/button";
 import { AlertTriangle } from "lucide-react";
 import { renderMarkdown } from "~/lib/markdown.server";
@@ -40,6 +38,7 @@ import {
   renderThread,
   getQuizByLessonId,
   getQuizWithQuestions,
+  getLessonQuiz,
   getBestAttempt,
   computeResult,
 } from "~/modules/lesson-viewer/index.server";
@@ -68,6 +67,8 @@ const saveNoteSchema = z.object({
       `Your note is over ${MAX_NOTE_LENGTH.toLocaleString("en")} characters, so it was not saved.`
     ),
 });
+
+const quizIdSchema = z.coerce.number().int().positive();
 
 const deleteCommentSchema = z.object({
   intent: z.literal("delete-comment"),
@@ -418,19 +419,20 @@ export async function action({ params, request }: Route.ActionArgs) {
   }
 
   if (intent === "mark-complete") {
-    markLessonComplete(currentUserId, lessonId);
+    markLessonComplete(currentUserId, lessonId, new Date());
     return { success: true };
   }
 
   if (intent === "submit-quiz") {
-    const quizId = Number(formData.get("quizId"));
-    if (isNaN(quizId)) {
+    const parsedQuizId = quizIdSchema.safeParse(formData.get("quizId"));
+    if (!parsedQuizId.success) {
       throw data("Invalid quiz ID", { status: 400 });
     }
+    const quizId = parsedQuizId.data;
     // Scope the quiz to this lesson so a quiz elsewhere can't be reached by
     // posting its id to this route.
-    const quiz = db.select().from(quizzes).where(eq(quizzes.id, quizId)).get();
-    if (!quiz || quiz.lessonId !== lessonId) {
+    const quiz = getLessonQuiz(quizId, lessonId);
+    if (!quiz) {
       throw data("Quiz not found", { status: 404 });
     }
 
