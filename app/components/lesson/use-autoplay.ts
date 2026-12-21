@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 
-export const AUTOPLAY_KEY = "cadence-autoplay";
+const AUTOPLAY_KEY = "cadence-autoplay";
 
 export function useAutoplay() {
   const [enabled, setEnabled] = useState(false);
@@ -9,7 +9,7 @@ export function useAutoplay() {
     try {
       setEnabled(localStorage.getItem(AUTOPLAY_KEY) === "true");
     } catch {
-      /* silently fail */
+      /* Autoplay is a nicety: storage blocked (private mode, quota) leaves it off. */
     }
   }, []);
 
@@ -19,7 +19,7 @@ export function useAutoplay() {
       try {
         localStorage.setItem(AUTOPLAY_KEY, String(next));
       } catch {
-        /* silently fail */
+        /* Storage blocked: the toggle still works for this visit. */
       }
       return next;
     });

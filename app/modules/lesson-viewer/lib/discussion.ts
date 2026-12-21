@@ -30,7 +30,7 @@ export type ThreadComment = {
   replies: ThreadComment[];
 };
 
-export function getCourseForLesson(lessonId: number) {
+function getCourseForLesson(lessonId: number) {
   return db
     .select({
       courseId: courses.id,
