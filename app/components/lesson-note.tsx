@@ -5,21 +5,30 @@ import { Button } from "~/components/ui/button";
 import { Card, CardContent } from "~/components/ui/card";
 import { Textarea } from "~/components/ui/textarea";
 import { cn, formatRelativeTime } from "~/lib/utils";
-import { noteDraftStatus } from "~/modules/lesson-notes";
+import { noteDraftStatus, type NoteDraftStatus } from "~/modules/lesson-notes";
 
 export type SavedNote = { body: string; updatedAt: string };
 
 function NoteSaveStatus({
   error,
-  unsaved,
+  status,
   note,
 }: {
   error: string | undefined;
-  unsaved: boolean;
+  status: NoteDraftStatus;
   note: SavedNote | null;
 }) {
-  if (error) return <span className="text-sm text-destructive">{error}</span>;
-  if (unsaved) {
+  const problem =
+    error ??
+    (status.tooLong
+      ? `Too long to save: keep it to ${status.limit} characters.`
+      : status.unsaved && status.empty
+        ? "Write something before saving your note."
+        : undefined);
+  if (problem) {
+    return <span className="text-sm text-destructive">{problem}</span>;
+  }
+  if (status.unsaved) {
     return (
       <span className="text-xs text-muted-foreground">Unsaved changes</span>
     );
@@ -78,11 +87,7 @@ export function LessonNote({ note }: { note: SavedNote | null }) {
             >
               {isSaving ? "Saving..." : "Save note"}
             </Button>
-            <NoteSaveStatus
-              error={error}
-              unsaved={status.unsaved}
-              note={note}
-            />
+            <NoteSaveStatus error={error} status={status} note={note} />
             <span
               className={cn(
                 "ml-auto text-xs",
